@@ -1,0 +1,447 @@
+import { useEffect, useRef, useState } from 'react';
+
+const EXPLAINER_SCENES = [
+  {
+    id: 'title',
+    title: 'Span Showdown',
+    durationMs: 3200,
+    caption: 'Span Showdown — A Linear Algebra Card Game.',
+  },
+  {
+    id: 'goal',
+    title: 'The Goal & Cards',
+    durationMs: 5000,
+    caption: 'Every round gives you a goal [5, 4] and vector cards a = [1, 2], b = [2, 0].',
+  },
+  {
+    id: 'combo',
+    title: 'Linear Combination',
+    durationMs: 6500,
+    caption: 'Scale a by c₁ = 2 and b by c₂ = 1.5, then add tip-to-tail: 2[1,2] + 1.5[2,0] = [5,4] ✓',
+  },
+  {
+    id: 'span',
+    title: 'Span of Cards',
+    durationMs: 4500,
+    caption: 'All reachable combinations form the SPAN — non-parallel cards span the entire plane.',
+  },
+  {
+    id: 'parallel',
+    title: 'Parallel Cards Edge Case',
+    durationMs: 5500,
+    caption: 'Parallel cards a = [1, 2] and b = [-2, -4] only span a line. Off-line goal [3, -1] → NO ✕',
+  },
+  {
+    id: 'rules',
+    title: 'How to Play',
+    durationMs: 4500,
+    caption: 'Pick YES or NO, prove YES with c₁ & c₂, and protect your 3 lives across 10 rounds!',
+  },
+];
+
+const TOTAL_DURATION_MS = EXPLAINER_SCENES.reduce((acc, s) => acc + s.durationMs, 0);
+
+function getSceneAtTime(elapsedMs) {
+  let cursor = 0;
+  for (let i = 0; i < EXPLAINER_SCENES.length; i += 1) {
+    const s = EXPLAINER_SCENES[i];
+    if (elapsedMs < cursor + s.durationMs || i === EXPLAINER_SCENES.length - 1) {
+      const localProgress = Math.max(0, Math.min(1, (elapsedMs - cursor) / s.durationMs));
+      return { sceneIndex: i, scene: s, localProgress };
+    }
+    cursor += s.durationMs;
+  }
+  return { sceneIndex: 0, scene: EXPLAINER_SCENES[0], localProgress: 0 };
+}
+
+function toSvg(x, y, size = 280, bound = 6) {
+  const pad = 22;
+  const scale = (size - 2 * pad) / (2 * bound);
+  return { x: size / 2 + x * scale, y: size / 2 - y * scale };
+}
+
+function lerpPoint(p1, p2, t) {
+  return [p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t];
+}
+
+/**
+ * Native modal dialog that opens from the top-right Video button and immediately
+ * starts playing the explainer video (uses /explainer.mp4 if present in public/,
+ * otherwise auto-plays the built-in animated linear algebra explainer).
+ */
+export default function VideoGuideModal({ open, onClose }) {
+  const dialogRef = useRef(null);
+  const mp4Ref = useRef(null);
+  const [hasMp4, setHasMp4] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
+
+  // Detect optional exported Remotion MP4 at /explainer.mp4
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/explainer.mp4', { method: 'HEAD' })
+      .then((res) => {
+        if (!cancelled && res.ok && res.headers.get('content-type')?.startsWith('video/')) {
+          setHasMp4(true);
+        }
+      })
+      .catch(() => {
+        // Use built-in animated explainer player
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Open / close native dialog and auto-start playback on open
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (open) {
+      if (!dialog.open) dialog.showModal();
+      setElapsedMs(0);
+      setPlaying(true);
+      if (hasMp4 && mp4Ref.current) {
+        mp4Ref.current.currentTime = 0;
+        mp4Ref.current.play().catch(() => {});
+      }
+    } else {
+      if (dialog.open) dialog.close();
+      setPlaying(false);
+      if (mp4Ref.current) {
+        mp4Ref.current.pause();
+      }
+    }
+  }, [open, hasMp4]);
+
+  // Light-dismiss fallback when <dialog closedby="any"> is unsupported
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return undefined;
+
+    const isOutside = (e) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+
+    let pressedOutside = false;
+    const handleDown = (e) => {
+      pressedOutside = isOutside(e);
+    };
+    const handleUp = (e) => {
+      if (pressedOutside && isOutside(e)) dialog.close();
+      pressedOutside = false;
+    };
+
+    dialog.addEventListener('pointerdown', handleDown);
+    dialog.addEventListener('pointerup', handleUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', handleDown);
+      dialog.removeEventListener('pointerup', handleUp);
+    };
+  }, []);
+
+  // Playback animation loop for built-in animated explainer
+  useEffect(() => {
+    if (!open || !playing || hasMp4) return undefined;
+
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const tick = (now) => {
+      const dt = now - lastTime;
+      lastTime = now;
+      setElapsedMs((prev) => {
+        const next = prev + dt;
+        if (next >= TOTAL_DURATION_MS) {
+          setPlaying(false);
+          return TOTAL_DURATION_MS;
+        }
+        return next;
+      });
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [open, playing, hasMp4]);
+
+  const handleClose = () => {
+    const dialog = dialogRef.current;
+    if (dialog) dialog.returnValue = '';
+    setPlaying(false);
+    if (mp4Ref.current) mp4Ref.current.pause();
+    onClose();
+  };
+
+  const { sceneIndex, scene, localProgress } = getSceneAtTime(elapsedMs);
+  const totalPct = Math.round((elapsedMs / TOTAL_DURATION_MS) * 100);
+
+  const renderAnimatedStage = () => {
+    const size = 260;
+    const origin = toSvg(0, 0, size);
+
+    if (scene.id === 'title') {
+      return (
+        <div className="video-stage video-stage--center">
+          <p className="video-eyebrow">Math Project Explainer</p>
+          <h3 className="video-hero-title">Span Showdown</h3>
+          <p className="video-hero-sub">A Linear Algebra Card Game</p>
+        </div>
+      );
+    }
+
+    if (scene.id === 'rules') {
+      const steps = [
+        '1. Look at the goal & vector cards',
+        '2. Decide YES (in span) or NO',
+        '3. If YES, enter scalars c₁ and c₂',
+        '4. Score points across 10 rounds!',
+      ];
+      return (
+        <div className="video-stage video-stage--rules">
+          {steps.map((text, idx) => {
+            const visible = localProgress >= idx * 0.2;
+            return (
+              <div key={text} className={`video-rule-step ${visible ? 'is-visible' : ''}`}>
+                {text}
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    // Coordinate-plane scenes: goal, combo, span, parallel
+    const isParallel = scene.id === 'parallel';
+    const showShadePlane = scene.id === 'span';
+
+    const tA = scene.id === 'goal' ? Math.min(1, localProgress * 3) : 1;
+    const tB = scene.id === 'goal' ? Math.max(0, Math.min(1, (localProgress - 0.3) * 3)) : 1;
+    const tGoal = scene.id === 'goal' ? Math.max(0, Math.min(1, (localProgress - 0.6) * 3)) : 1;
+
+    const stretchA = scene.id === 'combo' ? Math.min(1, localProgress * 2.5) : 0;
+    const stretchB = scene.id === 'combo' ? Math.max(0, Math.min(1, (localProgress - 0.35) * 3)) : 0;
+    const shiftB = scene.id === 'combo' ? Math.max(0, Math.min(1, (localProgress - 0.6) * 3.5)) : 0;
+
+    const tipA = lerpPoint([1, 2], [2, 4], stretchA);
+    const lenB = lerpPoint([2, 0], [3, 0], stretchB);
+    const fromB = lerpPoint([0, 0], [2, 4], shiftB);
+    const tipB = [fromB[0] + lenB[0], fromB[1] + lenB[1]];
+
+    const svgA = toSvg(tipA[0] * tA, tipA[1] * tA, size);
+    const svgBFrom = toSvg(fromB[0], fromB[1], size);
+    const svgBTo = toSvg(tipB[0] * tB, tipB[1] * tB, size);
+    const svgGoal = isParallel
+      ? toSvg(3 * tGoal, -1 * tGoal, size)
+      : toSvg(5 * tGoal, 4 * tGoal, size);
+    const svgParA = toSvg(1, 2, size);
+    const svgParB = toSvg(-2, -4, size);
+    const lineStart = toSvg(-3, -6, size);
+    const lineEnd = toSvg(3, 6, size);
+
+    const gridTicks = [-4, -2, 2, 4];
+
+    return (
+      <div className="video-stage video-stage--split">
+        <svg viewBox={`0 0 ${size} ${size}`} className="video-svg" aria-hidden="true">
+          {showShadePlane && (
+            <rect
+              x={22}
+              y={22}
+              width={size - 44}
+              height={size - 44}
+              rx={8}
+              fill="rgba(92, 184, 255, 0.2)"
+              stroke="#5cb8ff"
+              strokeDasharray="5 4"
+            />
+          )}
+          {gridTicks.map((t) => {
+            const vx = toSvg(t, 0, size).x;
+            const hy = toSvg(0, t, size).y;
+            return (
+              <g key={t}>
+                <line x1={vx} y1={22} x2={vx} y2={size - 22} stroke="rgba(148,163,184,0.18)" />
+                <line x1={22} y1={hy} x2={size - 22} y2={hy} stroke="rgba(148,163,184,0.18)" />
+              </g>
+            );
+          })}
+          <line x1={22} y1={origin.y} x2={size - 22} y2={origin.y} stroke="#64748b" />
+          <line x1={origin.x} y1={22} x2={origin.x} y2={size - 22} stroke="#64748b" />
+
+          {isParallel && (
+            <line
+              x1={lineStart.x}
+              y1={lineStart.y}
+              x2={lineEnd.x}
+              y2={lineEnd.y}
+              stroke="#ffc94d"
+              strokeWidth={2}
+              strokeDasharray="6 4"
+            />
+          )}
+
+          {/* Goal */}
+          {tGoal > 0.05 && (
+            <>
+              <line
+                x1={origin.x}
+                y1={origin.y}
+                x2={svgGoal.x}
+                y2={svgGoal.y}
+                stroke="#ffc94d"
+                strokeWidth={3}
+              />
+              <circle cx={svgGoal.x} cy={svgGoal.y} r={5} fill="none" stroke="#ffc94d" strokeWidth={2} />
+            </>
+          )}
+
+          {/* Vectors */}
+          {!isParallel ? (
+            <>
+              {tA > 0.05 && (
+                <line
+                  x1={origin.x}
+                  y1={origin.y}
+                  x2={svgA.x}
+                  y2={svgA.y}
+                  stroke="#5cb8ff"
+                  strokeWidth={3}
+                />
+              )}
+              {tB > 0.05 && (
+                <line
+                  x1={svgBFrom.x}
+                  y1={svgBFrom.y}
+                  x2={svgBTo.x}
+                  y2={svgBTo.y}
+                  stroke={scene.id === 'combo' ? '#6ee7a8' : '#5cb8ff'}
+                  strokeWidth={3}
+                />
+              )}
+            </>
+          ) : (
+            <>
+              <line x1={origin.x} y1={origin.y} x2={svgParA.x} y2={svgParA.y} stroke="#5cb8ff" strokeWidth={3} />
+              <line x1={origin.x} y1={origin.y} x2={svgParB.x} y2={svgParB.y} stroke="#5cb8ff" strokeWidth={3} />
+            </>
+          )}
+        </svg>
+
+        <div className="video-side">
+          {scene.id === 'goal' && (
+            <>
+              <span className="video-tag video-tag--blue">a = [1, 2] &nbsp; b = [2, 0]</span>
+              <span className="video-tag video-tag--gold">goal = [5, 4]</span>
+            </>
+          )}
+          {scene.id === 'combo' && (
+            <>
+              <code className="video-eq">c₁·a + c₂·b = goal</code>
+              <code className="video-eq">2·[1, 2] + 1.5·[2, 0]</code>
+              <code className="video-eq video-eq--ok">[2, 4] + [3, 0] = [5, 4] ✓</code>
+            </>
+          )}
+          {scene.id === 'span' && (
+            <>
+              <h4 className="video-side-title">SPAN = Entire Plane</h4>
+              <p className="video-side-copy">
+                Non-parallel cards point in independent directions, so every 2D target is reachable.
+              </p>
+            </>
+          )}
+          {scene.id === 'parallel' && (
+            <>
+              <span className="video-tag video-tag--blue">b = −2a (parallel)</span>
+              <span className="video-tag video-tag--red">goal [3, -1] off line → NO ✕</span>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="modal-dialog modal-dialog--video"
+      aria-labelledby="video-guide-title"
+      closedby="any"
+      onClose={handleClose}
+    >
+      <div className="modal-dialog__inner">
+        <div className="modal-dialog__header">
+          <h2 id="video-guide-title">How to Play — Explainer Video</h2>
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={() => dialogRef.current?.close()}
+            aria-label="Close Video Guide"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="modal-dialog__body">
+          {hasMp4 ? (
+            <video
+              ref={mp4Ref}
+              className="video-mp4"
+              src="/explainer.mp4"
+              controls
+              autoPlay
+              playsInline
+            />
+          ) : (
+            <div className="video-player">
+              <div className="video-player__header">
+                <span className="video-scene-pill">
+                  Scene {sceneIndex + 1}/{EXPLAINER_SCENES.length}: {scene.title}
+                </span>
+              </div>
+
+              {renderAnimatedStage()}
+
+              <p className="video-caption">{scene.caption}</p>
+
+              <div className="video-controls">
+                <button
+                  type="button"
+                  className="btn btn--primary btn--sm"
+                  onClick={() => {
+                    if (elapsedMs >= TOTAL_DURATION_MS) {
+                      setElapsedMs(0);
+                      setPlaying(true);
+                    } else {
+                      setPlaying((p) => !p);
+                    }
+                  }}
+                >
+                  {elapsedMs >= TOTAL_DURATION_MS
+                    ? '↻ Replay'
+                    : playing
+                      ? '⏸ Pause'
+                      : '▶ Play'}
+                </button>
+
+                <input
+                  type="range"
+                  min={0}
+                  max={TOTAL_DURATION_MS}
+                  value={Math.min(TOTAL_DURATION_MS, Math.round(elapsedMs))}
+                  aria-label="Seek explainer video"
+                  className="video-scrubber"
+                  onChange={(e) => setElapsedMs(Number(e.target.value))}
+                />
+
+                <span className="video-pct">{totalPct}%</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </dialog>
+  );
+}

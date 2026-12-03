@@ -16,6 +16,7 @@ import VectorPlane from './components/VectorPlane.jsx';
 import HowToPlayModal from './components/HowToPlayModal.jsx';
 import GlossaryDrawer from './components/GlossaryDrawer.jsx';
 import TutorialTooltip from './components/TutorialTooltip.jsx';
+import VideoGuideModal from './components/VideoGuideModal.jsx';
 import ConfettiBurst from './components/ConfettiBurst.jsx';
 import './App.css';
 
@@ -49,6 +50,7 @@ export default function App() {
     }
   });
   const [showGlossary, setShowGlossary] = useState(false);
+  const [showVideoGuide, setShowVideoGuide] = useState(false);
   const [showDiffInfo, setShowDiffInfo] = useState(false);
 
   // Game vs Tutorial mode
@@ -345,6 +347,31 @@ export default function App() {
               <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
             </svg>
             <span className="btn-nav-label">Glossary</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm btn--nav"
+            onClick={() => setShowVideoGuide(true)}
+            aria-label="Watch How to Play Video"
+            title="Watch How to Play Video"
+          >
+            <svg
+              className="btn-nav-icon"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none" />
+            </svg>
+            <span className="btn-nav-label">Video</span>
           </button>
 
           <button
@@ -811,6 +838,8 @@ export default function App() {
       />
 
       <GlossaryDrawer open={showGlossary} onClose={() => setShowGlossary(false)} />
+
+      <VideoGuideModal open={showVideoGuide} onClose={() => setShowVideoGuide(false)} />
 
       {mode === 'tutorial' && activeTutorialStep && (
         <TutorialTooltip

@@ -458,7 +458,7 @@
   gap: 0.7rem;
 }
 
-.btn--hint-mobile,
+.btn.btn--hint-mobile,
 .controls-next-mobile {
   display: none;
 }
@@ -1281,6 +1281,207 @@ dialog::backdrop {
   color: var(--primary);
 }
 
+/* Video Guide Modal */
+.modal-dialog--video {
+  width: min(740px, calc(100vw - 1.5rem));
+}
+
+.video-mp4 {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: #050814;
+  display: block;
+}
+
+.video-player {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.video-player__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.video-scene-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.video-stage {
+  min-height: 280px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.14), rgba(10, 16, 32, 0.96));
+  border: 1px solid var(--border);
+  padding: 18px;
+  display: flex;
+}
+
+.video-stage--center {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.video-eyebrow {
+  margin: 0;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.video-hero-title {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  background: linear-gradient(110deg, #5cb8ff, #ffc94d);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.video-hero-sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 1.05rem;
+}
+
+.video-stage--split {
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.video-svg {
+  width: 240px;
+  max-width: 100%;
+  height: auto;
+  background: var(--surface-muted);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.video-side {
+  flex: 1 1 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.video-side-title {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #5cb8ff;
+}
+
+.video-side-copy {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.video-tag {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+}
+
+.video-tag--blue {
+  border-color: #5cb8ff;
+  color: #5cb8ff;
+}
+
+.video-tag--gold {
+  border-color: #ffc94d;
+  color: #ffc94d;
+}
+
+.video-tag--red {
+  border-color: #f87171;
+  color: #f87171;
+}
+
+.video-eq {
+  display: block;
+  padding: 7px 10px;
+  font-size: 0.86rem;
+}
+
+.video-eq--ok {
+  border-color: #6ee7a8;
+  color: #6ee7a8;
+}
+
+.video-stage--rules {
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.video-rule-step {
+  opacity: 0.25;
+  transform: translateX(-8px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.video-rule-step.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+  border-color: var(--primary);
+}
+
+.video-caption {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.video-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.video-scrubber {
+  flex: 1;
+  accent-color: var(--primary);
+  min-height: 36px;
+}
+
+.video-pct {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  min-width: 38px;
+  text-align: right;
+}
+
 /* ==========================================================================
    MOBILE-FIRST COMPACT LAYOUT (<= 600px ONLY)
    Desktop & laptop (> 600px) remain strictly unaffected.
@@ -1670,7 +1871,7 @@ dialog::backdrop {
     display: none;
   }
 
-  .btn--hint-mobile {
+  .btn.btn--hint-mobile {
     display: inline-flex;
     flex: 0 0 88px;
     width: 88px;
