@@ -1286,25 +1286,37 @@ dialog::backdrop {
    Desktop & laptop (> 600px) remain strictly unaffected.
    ========================================================================== */
 @media (max-width: 600px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* 2. Single-column full-width flex layout */
   .app-shell {
     width: 100%;
     max-width: 600px;
     min-height: 100dvh;
-    padding: 12px;
+    padding: 10px;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: 8px;
   }
 
   .main-stage {
+    width: 100%;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: 8px;
     flex: 1;
   }
 
   /* 1. Single-row compact header with icon-only 44px controls */
   .topbar {
+    width: 100%;
     flex-wrap: nowrap;
     margin-bottom: 0;
     gap: 8px;
@@ -1341,8 +1353,9 @@ dialog::backdrop {
     width: 44px;
   }
 
-  /* 2. Compact difficulty tabs + tap-to-show "i" toggle */
+  /* 5. Difficulty tabs (flex: 1) and "i" button on ONE row */
   .difficulty-bar {
+    width: 100%;
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
@@ -1351,24 +1364,31 @@ dialog::backdrop {
 
   .difficulty-bar__row {
     width: 100%;
-    justify-content: space-between;
+    display: flex;
+    align-items: center;
     gap: 8px;
   }
 
   .difficulty-bar__pills {
+    flex: 1;
+    min-width: 0;
+    display: flex;
     padding: 3px;
     gap: 3px;
     border-radius: 10px;
   }
 
   .diff-pill {
+    flex: 1;
+    min-width: 0;
     min-height: 44px;
-    padding: 0 12px;
+    padding: 0 6px;
     font-size: 0.84rem;
     border-radius: 7px;
   }
 
   .btn-info {
+    flex: 0 0 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1380,15 +1400,17 @@ dialog::backdrop {
 
   .difficulty-bar__desc.is-open {
     display: block;
-    padding: 8px 10px;
+    width: 100%;
+    padding: 7px 10px;
     border-radius: 8px;
     background: var(--surface-elevated);
     border: 1px solid var(--border);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
   }
 
-  /* 3. Single thin progress bar with Round 1/10 beside it */
+  /* Single thin progress bar with Round 1/10 beside it */
   .round-progress {
+    width: 100%;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1399,7 +1421,7 @@ dialog::backdrop {
     margin-bottom: 0;
     white-space: nowrap;
     font-family: var(--mono);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
   }
 
   .round-progress__pct {
@@ -1411,10 +1433,11 @@ dialog::backdrop {
     height: 6px;
   }
 
-  /* 4. Single horizontal row of small stat chips (no duplicate Round card) */
+  /* 6. Score, Lives, Streak small chips in one row (label & value on one line) */
   .hud {
+    width: 100%;
     display: flex;
-    gap: 8px;
+    gap: 6px;
     margin-bottom: 0;
   }
 
@@ -1425,26 +1448,33 @@ dialog::backdrop {
   .hud__stat {
     flex: 1;
     min-width: 0;
-    padding: 6px 10px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 6px 8px;
     border-radius: 10px;
     box-shadow: none;
   }
 
   .hud__label {
     font-size: 10px;
-    line-height: 1.2;
+    line-height: 1.1;
   }
 
   .hud__value,
   .hud__hearts {
-    font-size: 16px;
-    line-height: 1.25;
+    font-size: 14px;
+    line-height: 1.1;
+    white-space: nowrap;
   }
 
-  /* Mobile vertical flow + sticky bottom action bar */
+  /* Full-width single-column arena (override desktop align-items: start) */
   .arena {
+    width: 100%;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: 8px;
     flex: 1;
   }
@@ -1454,24 +1484,27 @@ dialog::backdrop {
   }
 
   .panel {
-    padding: 10px;
-    border-radius: 14px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 12px;
   }
 
-  /* 5. Unified Goal + Dealt cards side by side in ONE panel */
+  /* 7. Compact Goal + Cards panel in ONE row without wrapping */
   .arena__vectors {
     order: 1;
+    width: 100%;
     display: flex;
-    gap: 10px;
-    align-items: flex-start;
+    gap: 8px;
+    align-items: center;
     background: linear-gradient(180deg, rgba(20, 31, 56, 0.94), rgba(15, 23, 42, 0.96));
     border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 10px;
+    border-radius: 12px;
+    padding: 7px 10px;
     box-shadow: var(--shadow);
   }
 
   .arena__vectors .panel {
+    width: auto;
     background: transparent;
     border: none;
     border-radius: 0;
@@ -1480,47 +1513,52 @@ dialog::backdrop {
   }
 
   .arena__vectors .panel--goal {
-    flex-shrink: 0;
-    padding-right: 10px;
+    flex: 0 0 auto;
+    padding-right: 8px;
     border-right: 1px solid var(--border);
   }
 
   .arena__vectors .panel--cards {
-    flex: 1;
+    flex: 1 1 0;
     min-width: 0;
   }
 
   .arena__vectors .panel__eyebrow {
-    font-size: 10px;
-    line-height: 1.2;
-    margin-bottom: 4px;
+    font-size: 9px;
+    line-height: 1.1;
+    margin-bottom: 3px;
     letter-spacing: 0.06em;
   }
 
   .cards-row {
+    display: flex;
+    flex-wrap: nowrap;
     gap: 5px;
+    width: 100%;
   }
 
-  /* 6. Shrink vector cards by ~30% */
+  /* ~30% smaller vector cards so Goal + 2 or 3 cards stay on one line at 360px/375px/390px */
   .vector-card {
-    padding: 5px 7px;
-    min-width: 56px;
-    border-radius: 9px;
-    gap: 2px;
+    padding: 4px 6px;
+    min-width: 50px;
+    flex: 1 1 0;
+    max-width: 78px;
+    border-radius: 8px;
+    gap: 1px;
     border-width: 1.5px;
   }
 
   .vector-card__badge {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
   }
 
   .vector-card__scalar {
-    font-size: 0.62rem;
-    padding: 1px 4px;
+    font-size: 0.58rem;
+    padding: 0 4px;
   }
 
   .vector-bracket {
-    gap: 3px;
+    gap: 2px;
   }
 
   .vector-bracket__left,
@@ -1530,13 +1568,19 @@ dialog::backdrop {
   }
 
   .vector-bracket__num {
-    font-size: 0.92rem;
-    line-height: 1.18;
+    font-size: 0.88rem;
+    line-height: 1.12;
   }
 
-  /* Compact coordinate plane */
+  /* 3. Centered full-width graph panel that grows to fill remaining space (no empty gap) */
   .arena__right {
     order: 2;
+    width: 100%;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     padding: 8px;
   }
 
@@ -1544,29 +1588,43 @@ dialog::backdrop {
     display: none;
   }
 
+  .vector-plane {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
   .vector-plane__svg {
-    max-width: 214px;
+    width: 100%;
+    max-width: min(100%, 38dvh);
+    aspect-ratio: 1 / 1;
+    height: auto;
+    max-height: 38dvh;
   }
 
   .vector-plane__span-note {
+    width: 100%;
     margin-top: 6px;
     padding: 5px 8px;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
   }
 
   .vector-plane__legend {
+    justify-content: center;
     gap: 4px;
     margin-top: 6px;
   }
 
   .legend-chip {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     padding: 2px 7px;
   }
 
-  /* Feedback & Hints above sticky bottom bar */
+  /* Feedback & Hints directly above sticky bottom bar */
   .round-feedback-slot {
     order: 3;
+    width: 100%;
     gap: 8px;
   }
 
@@ -1574,13 +1632,13 @@ dialog::backdrop {
     display: none;
   }
 
-  /* 8 & 9. Sticky bottom action bar with >= 44px touch targets */
+  /* 4. Full-width sticky bottom action bar directly after graph (no margin-top: auto gap) */
   .panel--controls {
     order: 4;
+    width: 100%;
     position: sticky;
     bottom: 0;
     z-index: 20;
-    margin-top: auto;
     padding: 8px 10px;
     padding-bottom: calc(8px + env(safe-area-inset-bottom));
     backdrop-filter: blur(8px);
@@ -1592,13 +1650,20 @@ dialog::backdrop {
 
   .hard-prompt {
     margin-bottom: 6px;
-    padding: 5px 8px;
-    font-size: 0.78rem;
+    padding: 4px 8px;
+    font-size: 0.74rem;
   }
 
   .decision-row {
-    grid-template-columns: 1fr 1fr auto;
+    width: 100%;
+    display: flex;
     gap: 8px;
+  }
+
+  .btn--yes,
+  .btn--no {
+    flex: 1;
+    min-width: 0;
   }
 
   .btn-desktop-suffix {
@@ -1607,15 +1672,17 @@ dialog::backdrop {
 
   .btn--hint-mobile {
     display: inline-flex;
+    flex: 0 0 88px;
+    width: 88px;
     min-height: 44px;
-    padding: 8px 10px;
-    font-size: 0.82rem;
+    padding: 8px 6px;
+    font-size: 0.8rem;
     white-space: nowrap;
   }
 
   .btn {
     min-height: 44px;
-    padding: 8px 12px;
+    padding: 8px 10px;
     font-size: 0.92rem;
   }
 
@@ -1628,26 +1695,41 @@ dialog::backdrop {
     display: none;
   }
 
+  /* C1, C2 (, C3) and Check in ONE row, each flex: 1 */
   .scalars-row {
+    width: 100%;
+    display: flex;
     flex-direction: row;
     align-items: flex-end;
-    gap: 8px;
-  }
-
-  .scalars-grid {
-    flex: 1;
-    grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
     gap: 6px;
   }
 
+  .scalars-grid {
+    display: contents;
+  }
+
+  .scalar-field {
+    flex: 1;
+    min-width: 0;
+  }
+
   .scalar-field__label {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
   }
 
   .scalar-field__input {
     min-height: 44px;
-    padding: 6px 8px;
+    padding: 6px 6px;
     text-align: center;
+  }
+
+  .scalars-form__actions {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .scalars-form__actions .btn {
+    width: 100%;
   }
 
   .controls-next-mobile {
@@ -1655,7 +1737,8 @@ dialog::backdrop {
   }
 
   .summary-card {
-    padding: 1.15rem;
+    width: 100%;
+    padding: 1.1rem;
   }
 
   .round-recap__row {
