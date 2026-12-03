@@ -1,77 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-
-const EXPLAINER_SCENES = [
-  {
-    id: 'title',
-    title: 'Span Showdown',
-    durationMs: 5000,
-    caption: 'Welcome to Span Showdown — a linear algebra card game about reaching targets with vectors.',
-  },
-  {
-    id: 'goal',
-    title: 'The Goal & Cards',
-    durationMs: 9000,
-    caption: 'Each round deals vector cards a = [1, 2], b = [2, 0] and a gold goal [5, 4]. Can you reach it?',
-  },
-  {
-    id: 'combo',
-    title: 'Linear Combination',
-    durationMs: 12000,
-    caption: 'Scale a by c₁ = 2 and b by c₂ = 1.5, then add tip-to-tail: 2·[1, 2] + 1.5·[2, 0] = [5, 4] ✓',
-  },
-  {
-    id: 'span',
-    title: 'The Span',
-    durationMs: 9000,
-    caption: 'All reachable combinations form the SPAN — independent cards span the entire 2D plane.',
-  },
-  {
-    id: 'parallel',
-    title: 'Parallel Cards Case',
-    durationMs: 9000,
-    caption: 'Parallel cards a = [1, 2] and b = [-2, -4] only span a line. Off-line goal [3, -1] → NO ✕',
-  },
-  {
-    id: 'levels',
-    title: '3 Difficulty Levels',
-    durationMs: 6000,
-    caption: 'Progress from Easy (visible grid) to Medium (no labels) and Hard (3-card independence).',
-  },
-  {
-    id: 'rules',
-    title: 'How to Play',
-    durationMs: 6000,
-    caption: 'Choose YES or NO, enter scalars for YES, score points, and guard your 3 lives across 10 rounds.',
-  },
-  {
-    id: 'end',
-    title: 'Ready to Play',
-    durationMs: 4000,
-    caption: 'Use Tutorial, Hints, and the Concept Glossary anytime — have fun!',
-  },
-];
-
-// 5 + 9 + 12 + 9 + 9 + 6 + 6 + 4 = 60 seconds (60,000 ms)
-const TOTAL_DURATION_MS = EXPLAINER_SCENES.reduce((acc, s) => acc + s.durationMs, 0);
+import {
+  EXPLAINER_SCENES,
+  TOTAL_DURATION_MS,
+  getSceneAtTime,
+  recordExplainerVideo,
+} from '../utils/explainerExporter.js';
 
 function formatSeconds(ms) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
   const mins = Math.floor(totalSec / 60);
   const secs = totalSec % 60;
   return `${mins}:${String(secs).padStart(2, '0')}`;
-}
-
-function getSceneAtTime(elapsedMs) {
-  let cursor = 0;
-  for (let i = 0; i < EXPLAINER_SCENES.length; i += 1) {
-    const s = EXPLAINER_SCENES[i];
-    if (elapsedMs < cursor + s.durationMs || i === EXPLAINER_SCENES.length - 1) {
-      const localProgress = Math.max(0, Math.min(1, (elapsedMs - cursor) / s.durationMs));
-      return { sceneIndex: i, scene: s, localProgress };
-    }
-    cursor += s.durationMs;
-  }
-  return { sceneIndex: 0, scene: EXPLAINER_SCENES[0], localProgress: 0 };
 }
 
 function toSvg(x, y, size = 260, bound = 6) {
@@ -85,15 +24,24 @@ function lerpPoint(p1, p2, t) {
 }
 
 /**
- * Native modal dialog that opens from the top-right Video button and immediately
- * auto-plays a 1-minute (60s) animated explainer video (or /explainer.mp4 if provided).
+ * Native modal dialog that opens from the top-right Video button, immediately
+ * auto-plays the 1-minute (60s) animated explainer video, and provides a
+ * one-click Download Video option (MP4 when bundled, or browser-rendered HD video).
  */
 export default function VideoGuideModal({ open, onClose }) {
   const dialogRef = useRef(null);
   const mp4Ref = useRef(null);
+  const cancelExportRef = useRef(null);
+
   const [hasMp4, setHasMp4] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
+
+  // Download / recording state
+  const [exporting, setExporting] = useState(false);
+  const [exportMs, setExportMs] = useState(0);
+  const [exportError, setExportError] = useState('');
+  const [downloadAsset, setDownloadAsset] = useState(null); // { url, filename, sizeBytes }
 
   // Detect optional exported Remotion MP4 at /explainer.mp4
   useEffect(() => {
@@ -111,6 +59,14 @@ export default function VideoGuideModal({ open, onClose }) {
       cancelled = true;
     };
   }, []);
+
+  // Revoke any generated Blob URL on unmount
+  useEffect(() => {
+    return () => {
+      if (cancelExportRef.current) cancelExportRef.current();
+      if (downloadAsset?.url) URL.revokeObjectURL(downloadAsset.url);
+    };
+  }, [downloadAsset]);
 
   // Open / close native dialog and auto-start playback on open
   useEffect(() => {
@@ -130,6 +86,11 @@ export default function VideoGuideModal({ open, onClose }) {
       setPlaying(false);
       if (mp4Ref.current) {
         mp4Ref.current.pause();
+      }
+      if (cancelExportRef.current) {
+        cancelExportRef.current();
+        cancelExportRef.current = null;
+        setExporting(false);
       }
     }
   }, [open, hasMp4]);
@@ -191,10 +152,60 @@ export default function VideoGuideModal({ open, onClose }) {
     if (dialog) dialog.returnValue = '';
     setPlaying(false);
     if (mp4Ref.current) mp4Ref.current.pause();
+    if (cancelExportRef.current) {
+      cancelExportRef.current();
+      cancelExportRef.current = null;
+      setExporting(false);
+    }
     onClose();
   };
 
+  const triggerBlobDownload = (url, filename) => {
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  };
+
+  const handleStartDownload = () => {
+    if (exporting) return;
+    if (downloadAsset?.url) {
+      triggerBlobDownload(downloadAsset.url, downloadAsset.filename);
+      return;
+    }
+
+    setExportError('');
+    setExporting(true);
+    setExportMs(0);
+
+    cancelExportRef.current = recordExplainerVideo({
+      onProgress: (ms) => setExportMs(ms),
+      onComplete: (asset) => {
+        cancelExportRef.current = null;
+        setExporting(false);
+        setDownloadAsset(asset);
+        triggerBlobDownload(asset.url, asset.filename);
+      },
+      onError: (err) => {
+        cancelExportRef.current = null;
+        setExporting(false);
+        setExportError(err.message);
+      },
+    });
+  };
+
+  const handleCancelExport = () => {
+    if (cancelExportRef.current) {
+      cancelExportRef.current();
+      cancelExportRef.current = null;
+    }
+    setExporting(false);
+  };
+
   const { sceneIndex, scene, localProgress } = getSceneAtTime(elapsedMs);
+  const exportPct = Math.round((exportMs / TOTAL_DURATION_MS) * 100);
 
   const renderAnimatedStage = () => {
     const size = 260;
@@ -303,13 +314,8 @@ export default function VideoGuideModal({ open, onClose }) {
 
     const gridTicks = [-4, -2, 2, 4];
 
-    // Extra sample arrows in Span scene
     const spanSamples = showShadePlane
-      ? [
-          toSvg(-1, 3, size),
-          toSvg(-3, -2, size),
-          toSvg(3, -3, size),
-        ]
+      ? [toSvg(-1, 3, size), toSvg(-3, -2, size), toSvg(3, -3, size)]
       : [];
 
     return (
@@ -366,7 +372,6 @@ export default function VideoGuideModal({ open, onClose }) {
             />
           )}
 
-          {/* Goal */}
           {tGoal > 0.05 && (
             <>
               <line
@@ -388,7 +393,6 @@ export default function VideoGuideModal({ open, onClose }) {
             </>
           )}
 
-          {/* Vectors */}
           {!isParallel ? (
             <>
               {tA > 0.05 && (
@@ -490,14 +494,25 @@ export default function VideoGuideModal({ open, onClose }) {
 
         <div className="modal-dialog__body">
           {hasMp4 ? (
-            <video
-              ref={mp4Ref}
-              className="video-mp4"
-              src="/explainer.mp4"
-              controls
-              autoPlay
-              playsInline
-            />
+            <div className="video-player">
+              <video
+                ref={mp4Ref}
+                className="video-mp4"
+                src="/explainer.mp4"
+                controls
+                autoPlay
+                playsInline
+              />
+              <div className="video-download-row">
+                <a
+                  className="btn btn--secondary btn--sm"
+                  href="/explainer.mp4"
+                  download="Span-Showdown-Explainer.mp4"
+                >
+                  ⬇ Download Video (MP4)
+                </a>
+              </div>
+            </div>
           ) : (
             <div className="video-player">
               <div className="video-player__header">
@@ -542,7 +557,44 @@ export default function VideoGuideModal({ open, onClose }) {
                   className="video-scrubber"
                   onChange={(e) => setElapsedMs(Number(e.target.value))}
                 />
+
+                {!exporting ? (
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm"
+                    onClick={handleStartDownload}
+                  >
+                    {downloadAsset
+                      ? `⬇ Save Video (${(downloadAsset.sizeBytes / (1024 * 1024)).toFixed(1)} MB)`
+                      : '⬇ Download Video'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn--no btn--sm"
+                    onClick={handleCancelExport}
+                  >
+                    Cancel ({exportPct}%)
+                  </button>
+                )}
               </div>
+
+              {exporting && (
+                <div className="video-export-status" role="status" aria-live="polite">
+                  <span>
+                    Rendering HD video ({formatSeconds(exportMs)} / {formatSeconds(TOTAL_DURATION_MS)})…
+                  </span>
+                  <div className="video-export-bar">
+                    <div className="video-export-bar__fill" style={{ width: `${exportPct}%` }} />
+                  </div>
+                </div>
+              )}
+
+              {exportError && (
+                <p className="form-error" role="alert">
+                  {exportError}
+                </p>
+              )}
             </div>
           )}
         </div>

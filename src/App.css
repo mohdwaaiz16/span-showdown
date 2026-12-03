@@ -1464,8 +1464,39 @@ dialog::backdrop {
 
 .video-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+
+.video-download-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.video-export-status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.video-export-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.video-export-bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--vec-a), var(--vec-goal));
+  transition: width 0.15s linear;
 }
 
 .video-scrubber {
