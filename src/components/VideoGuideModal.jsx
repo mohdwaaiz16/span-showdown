@@ -4,42 +4,62 @@ const EXPLAINER_SCENES = [
   {
     id: 'title',
     title: 'Span Showdown',
-    durationMs: 3200,
-    caption: 'Span Showdown — A Linear Algebra Card Game.',
+    durationMs: 5000,
+    caption: 'Welcome to Span Showdown — a linear algebra card game about reaching targets with vectors.',
   },
   {
     id: 'goal',
     title: 'The Goal & Cards',
-    durationMs: 5000,
-    caption: 'Every round gives you a goal [5, 4] and vector cards a = [1, 2], b = [2, 0].',
+    durationMs: 9000,
+    caption: 'Each round deals vector cards a = [1, 2], b = [2, 0] and a gold goal [5, 4]. Can you reach it?',
   },
   {
     id: 'combo',
     title: 'Linear Combination',
-    durationMs: 6500,
-    caption: 'Scale a by c₁ = 2 and b by c₂ = 1.5, then add tip-to-tail: 2[1,2] + 1.5[2,0] = [5,4] ✓',
+    durationMs: 12000,
+    caption: 'Scale a by c₁ = 2 and b by c₂ = 1.5, then add tip-to-tail: 2·[1, 2] + 1.5·[2, 0] = [5, 4] ✓',
   },
   {
     id: 'span',
-    title: 'Span of Cards',
-    durationMs: 4500,
-    caption: 'All reachable combinations form the SPAN — non-parallel cards span the entire plane.',
+    title: 'The Span',
+    durationMs: 9000,
+    caption: 'All reachable combinations form the SPAN — independent cards span the entire 2D plane.',
   },
   {
     id: 'parallel',
-    title: 'Parallel Cards Edge Case',
-    durationMs: 5500,
+    title: 'Parallel Cards Case',
+    durationMs: 9000,
     caption: 'Parallel cards a = [1, 2] and b = [-2, -4] only span a line. Off-line goal [3, -1] → NO ✕',
+  },
+  {
+    id: 'levels',
+    title: '3 Difficulty Levels',
+    durationMs: 6000,
+    caption: 'Progress from Easy (visible grid) to Medium (no labels) and Hard (3-card independence).',
   },
   {
     id: 'rules',
     title: 'How to Play',
-    durationMs: 4500,
-    caption: 'Pick YES or NO, prove YES with c₁ & c₂, and protect your 3 lives across 10 rounds!',
+    durationMs: 6000,
+    caption: 'Choose YES or NO, enter scalars for YES, score points, and guard your 3 lives across 10 rounds.',
+  },
+  {
+    id: 'end',
+    title: 'Ready to Play',
+    durationMs: 4000,
+    caption: 'Use Tutorial, Hints, and the Concept Glossary anytime — have fun!',
   },
 ];
 
+// 5 + 9 + 12 + 9 + 9 + 6 + 6 + 4 = 60 seconds (60,000 ms)
 const TOTAL_DURATION_MS = EXPLAINER_SCENES.reduce((acc, s) => acc + s.durationMs, 0);
+
+function formatSeconds(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
 
 function getSceneAtTime(elapsedMs) {
   let cursor = 0;
@@ -54,7 +74,7 @@ function getSceneAtTime(elapsedMs) {
   return { sceneIndex: 0, scene: EXPLAINER_SCENES[0], localProgress: 0 };
 }
 
-function toSvg(x, y, size = 280, bound = 6) {
+function toSvg(x, y, size = 260, bound = 6) {
   const pad = 22;
   const scale = (size - 2 * pad) / (2 * bound);
   return { x: size / 2 + x * scale, y: size / 2 - y * scale };
@@ -66,8 +86,7 @@ function lerpPoint(p1, p2, t) {
 
 /**
  * Native modal dialog that opens from the top-right Video button and immediately
- * starts playing the explainer video (uses /explainer.mp4 if present in public/,
- * otherwise auto-plays the built-in animated linear algebra explainer).
+ * auto-plays a 1-minute (60s) animated explainer video (or /explainer.mp4 if provided).
  */
 export default function VideoGuideModal({ open, onClose }) {
   const dialogRef = useRef(null);
@@ -86,7 +105,7 @@ export default function VideoGuideModal({ open, onClose }) {
         }
       })
       .catch(() => {
-        // Use built-in animated explainer player
+        // Use built-in 60s animated explainer player
       });
     return () => {
       cancelled = true;
@@ -142,7 +161,7 @@ export default function VideoGuideModal({ open, onClose }) {
     };
   }, []);
 
-  // Playback animation loop for built-in animated explainer
+  // Playback animation loop for built-in 60s animated explainer
   useEffect(() => {
     if (!open || !playing || hasMp4) return undefined;
 
@@ -176,18 +195,40 @@ export default function VideoGuideModal({ open, onClose }) {
   };
 
   const { sceneIndex, scene, localProgress } = getSceneAtTime(elapsedMs);
-  const totalPct = Math.round((elapsedMs / TOTAL_DURATION_MS) * 100);
 
   const renderAnimatedStage = () => {
     const size = 260;
     const origin = toSvg(0, 0, size);
 
     if (scene.id === 'title') {
+      const drift = Math.sin(localProgress * Math.PI * 2) * 8;
       return (
         <div className="video-stage video-stage--center">
-          <p className="video-eyebrow">Math Project Explainer</p>
+          <p className="video-eyebrow" style={{ transform: `translateY(${drift * 0.4}px)` }}>
+            Linear Algebra Explainer • 1:00
+          </p>
           <h3 className="video-hero-title">Span Showdown</h3>
           <p className="video-hero-sub">A Linear Algebra Card Game</p>
+        </div>
+      );
+    }
+
+    if (scene.id === 'levels') {
+      const levels = [
+        { name: 'Easy', desc: '2 cards • small numbers (-2 to 2) • grid labels' },
+        { name: 'Medium', desc: '2 cards • parallel cases (-4 to 4) • no grid labels' },
+        { name: 'Hard', desc: '3 cards • check independence first • larger & negative scalars' },
+      ];
+      return (
+        <div className="video-stage video-stage--rules">
+          {levels.map((lvl, idx) => {
+            const visible = localProgress >= idx * 0.25;
+            return (
+              <div key={lvl.name} className={`video-rule-step ${visible ? 'is-visible' : ''}`}>
+                <strong style={{ color: '#5cb8ff' }}>{lvl.name}:</strong> {lvl.desc}
+              </div>
+            );
+          })}
         </div>
       );
     }
@@ -195,9 +236,9 @@ export default function VideoGuideModal({ open, onClose }) {
     if (scene.id === 'rules') {
       const steps = [
         '1. Look at the goal & vector cards',
-        '2. Decide YES (in span) or NO',
-        '3. If YES, enter scalars c₁ and c₂',
-        '4. Score points across 10 rounds!',
+        '2. Decide YES (in span) or NO (outside span)',
+        '3. If YES, enter c₁ and c₂ (+ c₃ on Hard) & Check',
+        '4. +1 NO • +2 YES (2 cards) • +3 YES (3 cards) • −1 wrong',
       ];
       return (
         <div className="video-stage video-stage--rules">
@@ -213,6 +254,22 @@ export default function VideoGuideModal({ open, onClose }) {
       );
     }
 
+    if (scene.id === 'end') {
+      return (
+        <div className="video-stage video-stage--center">
+          <p className="video-eyebrow">10 Rounds • 3 Lives • Streaks</p>
+          <h3 className="video-hero-title">Your Turn to Play!</h3>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => dialogRef.current?.close()}
+          >
+            Start Playing Now →
+          </button>
+        </div>
+      );
+    }
+
     // Coordinate-plane scenes: goal, combo, span, parallel
     const isParallel = scene.id === 'parallel';
     const showShadePlane = scene.id === 'span';
@@ -222,8 +279,11 @@ export default function VideoGuideModal({ open, onClose }) {
     const tGoal = scene.id === 'goal' ? Math.max(0, Math.min(1, (localProgress - 0.6) * 3)) : 1;
 
     const stretchA = scene.id === 'combo' ? Math.min(1, localProgress * 2.5) : 0;
-    const stretchB = scene.id === 'combo' ? Math.max(0, Math.min(1, (localProgress - 0.35) * 3)) : 0;
-    const shiftB = scene.id === 'combo' ? Math.max(0, Math.min(1, (localProgress - 0.6) * 3.5)) : 0;
+    const stretchB =
+      scene.id === 'combo' ? Math.max(0, Math.min(1, (localProgress - 0.35) * 3)) : 0;
+    const shiftB =
+      scene.id === 'combo' ? Math.max(0, Math.min(1, (localProgress - 0.6) * 3.5)) : 0;
+    const landed = scene.id === 'combo' && localProgress > 0.85;
 
     const tipA = lerpPoint([1, 2], [2, 4], stretchA);
     const lenB = lerpPoint([2, 0], [3, 0], stretchB);
@@ -243,6 +303,15 @@ export default function VideoGuideModal({ open, onClose }) {
 
     const gridTicks = [-4, -2, 2, 4];
 
+    // Extra sample arrows in Span scene
+    const spanSamples = showShadePlane
+      ? [
+          toSvg(-1, 3, size),
+          toSvg(-3, -2, size),
+          toSvg(3, -3, size),
+        ]
+      : [];
+
     return (
       <div className="video-stage video-stage--split">
         <svg viewBox={`0 0 ${size} ${size}`} className="video-svg" aria-hidden="true">
@@ -253,7 +322,7 @@ export default function VideoGuideModal({ open, onClose }) {
               width={size - 44}
               height={size - 44}
               rx={8}
-              fill="rgba(92, 184, 255, 0.2)"
+              fill={`rgba(92, 184, 255, ${0.08 + localProgress * 0.18})`}
               stroke="#5cb8ff"
               strokeDasharray="5 4"
             />
@@ -270,6 +339,20 @@ export default function VideoGuideModal({ open, onClose }) {
           })}
           <line x1={22} y1={origin.y} x2={size - 22} y2={origin.y} stroke="#64748b" />
           <line x1={origin.x} y1={22} x2={origin.x} y2={size - 22} stroke="#64748b" />
+
+          {spanSamples.map((pt, idx) => (
+            <line
+              key={idx}
+              x1={origin.x}
+              y1={origin.y}
+              x2={origin.x + (pt.x - origin.x) * Math.min(1, localProgress * 1.6)}
+              y2={origin.y + (pt.y - origin.y) * Math.min(1, localProgress * 1.6)}
+              stroke="#ffc94d"
+              strokeWidth={1.8}
+              strokeDasharray="4 3"
+              opacity={0.7}
+            />
+          ))}
 
           {isParallel && (
             <line
@@ -294,7 +377,14 @@ export default function VideoGuideModal({ open, onClose }) {
                 stroke="#ffc94d"
                 strokeWidth={3}
               />
-              <circle cx={svgGoal.x} cy={svgGoal.y} r={5} fill="none" stroke="#ffc94d" strokeWidth={2} />
+              <circle
+                cx={svgGoal.x}
+                cy={svgGoal.y}
+                r={landed ? 8 : 5}
+                fill="none"
+                stroke={landed ? '#6ee7a8' : '#ffc94d'}
+                strokeWidth={2.5}
+              />
             </>
           )}
 
@@ -324,8 +414,22 @@ export default function VideoGuideModal({ open, onClose }) {
             </>
           ) : (
             <>
-              <line x1={origin.x} y1={origin.y} x2={svgParA.x} y2={svgParA.y} stroke="#5cb8ff" strokeWidth={3} />
-              <line x1={origin.x} y1={origin.y} x2={svgParB.x} y2={svgParB.y} stroke="#5cb8ff" strokeWidth={3} />
+              <line
+                x1={origin.x}
+                y1={origin.y}
+                x2={svgParA.x}
+                y2={svgParA.y}
+                stroke="#5cb8ff"
+                strokeWidth={3}
+              />
+              <line
+                x1={origin.x}
+                y1={origin.y}
+                x2={svgParB.x}
+                y2={svgParB.y}
+                stroke="#5cb8ff"
+                strokeWidth={3}
+              />
             </>
           )}
         </svg>
@@ -346,7 +450,7 @@ export default function VideoGuideModal({ open, onClose }) {
           )}
           {scene.id === 'span' && (
             <>
-              <h4 className="video-side-title">SPAN = Entire Plane</h4>
+              <h4 className="video-side-title">SPAN = Entire Plane (ℝ²)</h4>
               <p className="video-side-copy">
                 Non-parallel cards point in independent directions, so every 2D target is reachable.
               </p>
@@ -354,7 +458,7 @@ export default function VideoGuideModal({ open, onClose }) {
           )}
           {scene.id === 'parallel' && (
             <>
-              <span className="video-tag video-tag--blue">b = −2a (parallel)</span>
+              <span className="video-tag video-tag--blue">b = −2a (same line)</span>
               <span className="video-tag video-tag--red">goal [3, -1] off line → NO ✕</span>
             </>
           )}
@@ -373,7 +477,7 @@ export default function VideoGuideModal({ open, onClose }) {
     >
       <div className="modal-dialog__inner">
         <div className="modal-dialog__header">
-          <h2 id="video-guide-title">How to Play — Explainer Video</h2>
+          <h2 id="video-guide-title">How to Play — 1-Min Video</h2>
           <button
             type="button"
             className="btn-icon"
@@ -399,6 +503,9 @@ export default function VideoGuideModal({ open, onClose }) {
               <div className="video-player__header">
                 <span className="video-scene-pill">
                   Scene {sceneIndex + 1}/{EXPLAINER_SCENES.length}: {scene.title}
+                </span>
+                <span className="video-pct">
+                  {formatSeconds(elapsedMs)} / {formatSeconds(TOTAL_DURATION_MS)}
                 </span>
               </div>
 
@@ -435,8 +542,6 @@ export default function VideoGuideModal({ open, onClose }) {
                   className="video-scrubber"
                   onChange={(e) => setElapsedMs(Number(e.target.value))}
                 />
-
-                <span className="video-pct">{totalPct}%</span>
               </div>
             </div>
           )}
