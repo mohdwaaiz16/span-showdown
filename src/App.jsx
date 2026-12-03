@@ -217,7 +217,7 @@ export default function App() {
     const count = activeRound.cards.length;
     const parsed = scalarInputs.slice(0, count).map(parseScalarValue);
     if (parsed.some((n) => !Number.isFinite(n))) {
-      setInputError('Enter valid numbers (or fractions like 3/2) for each scalar.');
+      setInputError('Enter a valid number (integers or fractions like 3/2) for every scalar.');
       return;
     }
 
@@ -285,43 +285,71 @@ export default function App() {
   );
 
   return (
-    <div className="app app-shell">
+    <div className="app-shell">
       <ConfettiBurst active={showConfetti} burstKey={confettiKey} />
 
-      {/* 1. Single-row compact header */}
       <header className="topbar">
-        <h1 className="topbar__title">Span Showdown</h1>
+        <div className="topbar__brand">
+          <h1 className="topbar__title">Span Showdown</h1>
+          <span className="topbar__subtitle">Linear Algebra Card Duel</span>
+        </div>
 
         <nav className="topbar__actions" aria-label="Game help and modes">
           <button
             type="button"
-            className={`btn-icon-nav ${mode === 'tutorial' ? 'is-active' : ''}`}
+            className={`btn btn--ghost btn--sm btn--nav ${mode === 'tutorial' ? 'is-active' : ''}`}
             onClick={mode === 'tutorial' ? () => startNewGame() : startTutorial}
-            aria-label={mode === 'tutorial' ? 'Exit 3-round tutorial' : 'Start 3-round tutorial'}
+            aria-label={mode === 'tutorial' ? 'Exit Tutorial' : 'Start 3-round tutorial'}
             title={mode === 'tutorial' ? 'Exit Tutorial' : 'Interactive Tutorial'}
             aria-pressed={mode === 'tutorial'}
           >
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              className="btn-nav-icon"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
               <path d="M6 12v5c3 3 9 3 12 0v-5" />
             </svg>
+            <span className="btn-nav-label">
+              {mode === 'tutorial' ? 'Exit Tutorial' : 'Tutorial'}
+            </span>
           </button>
 
           <button
             type="button"
-            className="btn-icon-nav"
+            className="btn btn--ghost btn--sm btn--nav"
             onClick={() => setShowGlossary(true)}
             aria-label="Open Concept Glossary"
             title="Concept Glossary"
           >
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              className="btn-nav-icon"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
             </svg>
+            <span className="btn-nav-label">Glossary</span>
           </button>
 
           <button
             type="button"
-            className="btn-icon-nav btn-icon-nav--help"
+            className="btn btn--circle"
             onClick={() => setShowHowToPlay(true)}
             aria-label="How to Play"
             title="How to Play"
@@ -332,7 +360,7 @@ export default function App() {
       </header>
 
       <main className="main-stage">
-        {/* 2. Compact difficulty tabs + tap-to-show info */}
+        {/* Difficulty Selector */}
         {mode === 'game' && (
           <section className="difficulty-bar" aria-label="Difficulty level">
             <div className="difficulty-bar__row">
@@ -351,6 +379,7 @@ export default function App() {
                 ))}
               </div>
 
+              {/* Shown only at <= 600px */}
               <button
                 type="button"
                 className={`btn-info ${showDiffInfo ? 'is-active' : ''}`}
@@ -363,22 +392,22 @@ export default function App() {
               </button>
             </div>
 
-            {showDiffInfo && (
-              <p className="difficulty-bar__popover" role="status">
-                <strong>{DIFFICULTY_LEVELS[difficulty].label}:</strong>{' '}
-                {DIFFICULTY_LEVELS[difficulty].description}
-              </p>
-            )}
+            <span className={`difficulty-bar__desc ${showDiffInfo ? 'is-open' : ''}`}>
+              {DIFFICULTY_LEVELS[difficulty].description}
+            </span>
           </section>
         )}
 
-        {/* 3. Single thin progress bar with Round X/10 beside it */}
+        {/* Progress Bar */}
         <div className="round-progress" aria-label="Round progress">
-          <span className="round-progress__label">
-            {mode === 'tutorial'
-              ? `Tutorial ${progressCurrent}/${progressTotal}`
-              : `Round ${roundNumber}/${TOTAL_ROUNDS}`}
-          </span>
+          <div className="round-progress__meta">
+            <span>
+              {mode === 'tutorial'
+                ? TUTORIAL_ROUNDS[tutorialIndex].label
+                : `Round ${roundNumber}/${TOTAL_ROUNDS}`}
+            </span>
+            <span className="round-progress__pct">{progressPercent}%</span>
+          </div>
           <div
             className="round-progress__track"
             role="progressbar"
@@ -390,16 +419,22 @@ export default function App() {
           </div>
         </div>
 
-        {/* 4. Stats row: Score, Lives, Streak (single horizontal row of compact chips) */}
+        {/* HUD Bar */}
         {mode === 'game' && (
-          <section className="stats" aria-label="Game stats">
-            <div className="stat">
-              <span className="stat-label">Score</span>
-              <span className="stat-value">{score}</span>
+          <section className="hud" aria-label="Game status">
+            <div className="hud__stat hud__stat--round">
+              <span className="hud__label">Round</span>
+              <span className="hud__value">
+                {roundNumber} / {TOTAL_ROUNDS}
+              </span>
             </div>
-            <div className="stat" aria-label={`${lives} of ${MAX_LIVES} lives remaining`}>
-              <span className="stat-label">Lives</span>
-              <span className="stat-value stat-hearts">
+            <div className="hud__stat">
+              <span className="hud__label">Score</span>
+              <span className="hud__value">{score}</span>
+            </div>
+            <div className="hud__stat" aria-label={`${lives} of ${MAX_LIVES} lives remaining`}>
+              <span className="hud__label">Lives</span>
+              <span className="hud__value hud__hearts">
                 {Array.from({ length: MAX_LIVES }, (_, i) => (
                   <span key={i} className={i < lives ? 'heart heart--full' : 'heart heart--empty'}>
                     {i < lives ? '♥' : '♡'}
@@ -407,9 +442,9 @@ export default function App() {
                 ))}
               </span>
             </div>
-            <div className="stat">
-              <span className="stat-label">Streak</span>
-              <span className="stat-value">{streak > 0 ? `🔥 ${streak}` : '0'}</span>
+            <div className="hud__stat">
+              <span className="hud__label">Streak</span>
+              <span className="hud__value">{streak > 0 ? `🔥 ${streak}` : '0'}</span>
             </div>
           </section>
         )}
@@ -493,11 +528,10 @@ export default function App() {
         ) : (
           /* Active Round Workspace */
           <div className="arena">
-            <div className="arena__top">
-              {/* 5. Unified GOAL + DEALT cards side by side in ONE panel */}
-              <section key={roundSerial} className="panel panel--vectors play-area" aria-label="Round vectors">
-                <div className="play-area__goal" data-tour="goal">
-                  <span className="micro-label">Goal</span>
+            <div className="arena__left">
+              <div key={roundSerial} className="arena__vectors">
+                <div className="panel panel--goal" data-tour="goal">
+                  <h2 className="panel__eyebrow">Goal Vector</h2>
                   <VectorCard
                     label="goal"
                     vector={activeRound.goal}
@@ -507,10 +541,10 @@ export default function App() {
                   />
                 </div>
 
-                <div className="play-area__divider" aria-hidden="true" />
-
-                <div className="play-area__cards" data-tour="cards">
-                  <span className="micro-label">Cards ({activeRound.cards.length})</span>
+                <div className="panel panel--cards" data-tour="cards">
+                  <h2 className="panel__eyebrow">
+                    Dealt Vector Cards ({activeRound.cards.length})
+                  </h2>
                   <div className="cards-row">
                     {activeRound.cards.map((vec, idx) => (
                       <VectorCard
@@ -525,196 +559,247 @@ export default function App() {
                     ))}
                   </div>
                 </div>
-              </section>
+              </div>
 
-              {/* Coordinate visualization */}
-              <section className="panel panel--plane" aria-label="Coordinate visualization">
-                <VectorPlane
-                  goal={activeRound.goal}
-                  cards={activeRound.cards}
-                  previewScalars={parsedPreviewScalars}
-                  showSpanOverlay={showSpanOverlay}
-                  showGridLabels={mode === 'tutorial' || DIFFICULTY_LEVELS[difficulty].showGridLabels}
-                  animKey={roundSerial}
-                />
-              </section>
-            </div>
+              {/* Decision + Scalar Proof Controls (non-sticky on desktop, sticky bottom bar at <= 600px) */}
+              <section
+                className={`panel panel--controls ${
+                  outcome && !outcome.correct ? 'is-shake' : ''
+                }`}
+                aria-label="Your decision"
+              >
+                <div className="controls-header">
+                  <h2 className="panel__eyebrow">Is the goal in the span of these cards?</h2>
+                  <button
+                    type="button"
+                    className="btn btn--hint btn--sm"
+                    data-tour="hint"
+                    disabled={Boolean(outcome) || hintStage >= 2}
+                    onClick={handleUseHint}
+                  >
+                    {hintStage === 0
+                      ? mode === 'tutorial'
+                        ? 'Hint (Free)'
+                        : 'Hint (−1 pt)'
+                      : hintStage === 1
+                        ? mode === 'tutorial'
+                          ? 'Next Hint (Free)'
+                          : 'Next Hint (−1 pt)'
+                        : 'All Hints Shown'}
+                  </button>
+                </div>
 
-            {/* Hints & Round Feedback (rendered above sticky bar when active) */}
-            {(hints.length > 0 || outcome) && (
-              <div className="round-messages">
-                {hints.length > 0 && (
-                  <div className="hints-stack" aria-live="polite">
-                    {hints.map((h) => (
-                      <div key={h.stage} className="hint-banner">
-                        <strong>{h.title}:</strong> {h.message}
+                {mode === 'game' && difficulty === 'hard' && !outcome && (
+                  <p className="hard-prompt">
+                    <strong>3-Card Check:</strong> Decide linear independence first—do at least
+                    two cards point in different directions (spanning ℝ²), or are all three parallel?
+                  </p>
+                )}
+
+                <div className="decision-row" data-tour="decision">
+                  <button
+                    type="button"
+                    className={`btn btn--yes ${decision === 'yes' ? 'is-selected' : ''}`}
+                    disabled={Boolean(outcome)}
+                    onClick={handleChooseYes}
+                    aria-pressed={decision === 'yes'}
+                  >
+                    YES<span className="btn-desktop-suffix"> — In Span</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn--no ${decision === 'no' ? 'is-selected' : ''}`}
+                    disabled={Boolean(outcome)}
+                    onClick={handleChooseNo}
+                    aria-pressed={decision === 'no'}
+                  >
+                    NO<span className="btn-desktop-suffix"> — Outside Span</span>
+                  </button>
+                  {/* Inline mobile hint trigger inside sticky bar (hidden > 600px) */}
+                  <button
+                    type="button"
+                    className="btn btn--hint btn--hint-mobile"
+                    disabled={Boolean(outcome) || hintStage >= 2}
+                    onClick={handleUseHint}
+                    aria-label="Use staged hint"
+                  >
+                    {hintStage === 0
+                      ? mode === 'tutorial'
+                        ? 'Hint'
+                        : 'Hint (−1)'
+                      : hintStage === 1
+                        ? mode === 'tutorial'
+                          ? 'Hint 2'
+                          : 'Hint 2 (−1)'
+                        : 'No Hints'}
+                  </button>
+                </div>
+
+                {decision === 'yes' && !outcome && (
+                  <form
+                    className="scalars-form"
+                    onSubmit={handleCheckScalars}
+                    data-tour="scalars"
+                    noValidate
+                  >
+                    <p className="scalars-form__prompt">
+                      Find scalars so{' '}
+                      <code>
+                        {activeRound.cards
+                          .map((_, i) => `${SCALAR_SYMBOLS[i]}·${CARD_LABELS[i]}`)
+                          .join(' + ')}{' '}
+                        = {formatVector(activeRound.goal)}
+                      </code>
+                    </p>
+
+                    <div className="scalars-row">
+                      <div className="scalars-grid">
+                        {activeRound.cards.map((_, idx) => {
+                          const inputId = `${formId}-scalar-${idx}`;
+                          return (
+                            <div key={inputId} className="scalar-field">
+                              <label htmlFor={inputId} className="scalar-field__label">
+                                {SCALAR_SYMBOLS[idx]}
+                                <span className="btn-desktop-suffix"> (for {CARD_LABELS[idx]})</span>
+                              </label>
+                              <input
+                                id={inputId}
+                                name={`scalar-${idx}`}
+                                type="text"
+                                inputMode="decimal"
+                                autoComplete="off"
+                                className="scalar-field__input"
+                                value={scalarInputs[idx]}
+                                aria-describedby={inputError ? `${formId}-error` : undefined}
+                                onChange={(e) => {
+                                  const next = [...scalarInputs];
+                                  next[idx] = e.target.value;
+                                  setScalarInputs(next);
+                                  if (inputError) setInputError('');
+                                }}
+                                placeholder="0"
+                              />
+                            </div>
+                          );
+                        })}
                       </div>
-                    ))}
-                  </div>
+
+                      <div className="scalars-form__actions">
+                        <button type="submit" className="btn btn--primary" data-tour="check">
+                          Check<span className="btn-desktop-suffix"> Answer</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {inputError && (
+                      <p id={`${formId}-error`} className="form-error" role="alert">
+                        {inputError}
+                      </p>
+                    )}
+                  </form>
                 )}
 
                 {outcome && (
-                  <div
-                    className={`feedback-panel ${
-                      outcome.correct ? 'feedback-panel--correct' : 'feedback-panel--wrong'
-                    }`}
-                    aria-live="polite"
-                  >
-                    <div className="feedback-panel__top">
-                      <div>
-                        <strong className="feedback-panel__status">
-                          {outcome.correct ? '✓ Correct!' : '✕ Wrong Answer'}
-                        </strong>
-                        {mode === 'game' && (
-                          <span className="feedback-panel__delta">
-                            {outcome.delta >= 0 ? `+${outcome.delta} pt` : `${outcome.delta} pt`}
-                            {Math.abs(outcome.delta) !== 1 ? 's' : ''}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {outcome.correct && outcome.submittedScalars && (
-                      <p className="feedback-panel__user-eq">
-                        Your proof:{' '}
-                        <code>
-                          {formatCombinationEquation(
-                            activeRound.cards,
-                            outcome.submittedScalars,
-                            activeRound.goal,
-                          )}
-                        </code>
-                      </p>
-                    )}
-
-                    <div className="worked-solution">
-                      <h3>{outcome.correct ? 'Working' : 'Worked Example'}</h3>
-                      <p className="worked-solution__headline">{outcome.worked.headline}</p>
-                      <ol className="worked-solution__steps">
-                        {outcome.worked.steps.map((stepText, idx) => (
-                          <li key={idx}>{stepText}</li>
-                        ))}
-                      </ol>
-                    </div>
+                  <div className="controls-next-mobile">
+                    <button type="button" className="btn btn--primary btn--full" onClick={handleNext}>
+                      {mode === 'tutorial'
+                        ? tutorialIndex + 1 < TUTORIAL_ROUNDS.length
+                          ? 'Next Guided Round →'
+                          : 'Finish Tutorial →'
+                        : lives <= 0 || roundNumber >= TOTAL_ROUNDS
+                          ? 'See Final Score →'
+                          : 'Next Round →'}
+                    </button>
                   </div>
                 )}
-              </div>
-            )}
+              </section>
 
-            {/* 8. Sticky bottom action bar keeping YES/NO (or Check / Next) always visible */}
-            <section
-              className={`panel actions ${outcome && !outcome.correct ? 'is-shake' : ''}`}
-              aria-label="Your decision"
-            >
-              {mode === 'game' && difficulty === 'hard' && !outcome && (
-                <p className="hard-prompt">
-                  <strong>3-Card Check:</strong> Independent (span ℝ²) or parallel (line)?
-                </p>
-              )}
-
-              {!outcome ? (
-                <>
-                  <div className="actions__bar" data-tour="decision">
-                    <button
-                      type="button"
-                      className={`btn btn--yes ${decision === 'yes' ? 'is-selected' : ''}`}
-                      onClick={handleChooseYes}
-                      aria-pressed={decision === 'yes'}
-                    >
-                      YES
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn--no ${decision === 'no' ? 'is-selected' : ''}`}
-                      onClick={handleChooseNo}
-                      aria-pressed={decision === 'no'}
-                    >
-                      NO
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn--hint"
-                      data-tour="hint"
-                      disabled={hintStage >= 2}
-                      onClick={handleUseHint}
-                      aria-label="Use staged hint"
-                    >
-                      {hintStage === 0
-                        ? mode === 'tutorial'
-                          ? 'Hint'
-                          : 'Hint (−1)'
-                        : hintStage === 1
-                          ? mode === 'tutorial'
-                            ? 'Hint 2'
-                            : 'Hint 2 (−1)'
-                          : 'No Hints'}
-                    </button>
-                  </div>
-
-                  {decision === 'yes' && (
-                    <form
-                      className="scalars-form"
-                      onSubmit={handleCheckScalars}
-                      data-tour="scalars"
-                      noValidate
-                    >
-                      <div className="scalars-row">
-                        <div className="scalars-grid">
-                          {activeRound.cards.map((_, idx) => {
-                            const inputId = `${formId}-scalar-${idx}`;
-                            return (
-                              <div key={inputId} className="scalar-field">
-                                <label htmlFor={inputId} className="scalar-field__label">
-                                  {SCALAR_SYMBOLS[idx]}
-                                </label>
-                                <input
-                                  id={inputId}
-                                  name={`scalar-${idx}`}
-                                  type="text"
-                                  inputMode="decimal"
-                                  autoComplete="off"
-                                  className="scalar-field__input"
-                                  value={scalarInputs[idx]}
-                                  aria-describedby={inputError ? `${formId}-error` : undefined}
-                                  onChange={(e) => {
-                                    const next = [...scalarInputs];
-                                    next[idx] = e.target.value;
-                                    setScalarInputs(next);
-                                    if (inputError) setInputError('');
-                                  }}
-                                  placeholder="0"
-                                />
-                              </div>
-                            );
-                          })}
+              {/* Hints & Worked Example (flows right below controls on desktop, above sticky controls on <= 600px) */}
+              {(hints.length > 0 || outcome) && (
+                <div className="round-feedback-slot">
+                  {hints.length > 0 && (
+                    <div className="hints-stack" aria-live="polite">
+                      {hints.map((h) => (
+                        <div key={h.stage} className="hint-banner">
+                          <strong>{h.title}:</strong> {h.message}
                         </div>
-                        <button type="submit" className="btn btn--primary" data-tour="check">
-                          Check
+                      ))}
+                    </div>
+                  )}
+
+                  {outcome && (
+                    <div
+                      className={`feedback-panel ${
+                        outcome.correct ? 'feedback-panel--correct' : 'feedback-panel--wrong'
+                      }`}
+                      aria-live="polite"
+                    >
+                      <div className="feedback-panel__top">
+                        <div>
+                          <strong className="feedback-panel__status">
+                            {outcome.correct ? '✓ Correct!' : '✕ Wrong Answer'}
+                          </strong>
+                          {mode === 'game' && (
+                            <span className="feedback-panel__delta">
+                              {outcome.delta >= 0 ? `+${outcome.delta} pt` : `${outcome.delta} pt`}
+                              {Math.abs(outcome.delta) !== 1 ? 's' : ''}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn--primary feedback-next-desktop"
+                          onClick={handleNext}
+                        >
+                          {mode === 'tutorial'
+                            ? tutorialIndex + 1 < TUTORIAL_ROUNDS.length
+                              ? 'Next Guided Round →'
+                              : 'Finish Tutorial →'
+                            : lives <= 0 || roundNumber >= TOTAL_ROUNDS
+                              ? 'See Final Score →'
+                              : 'Next Round →'}
                         </button>
                       </div>
 
-                      {inputError && (
-                        <p id={`${formId}-error`} className="form-error" role="alert">
-                          {inputError}
+                      {outcome.correct && outcome.submittedScalars && (
+                        <p className="feedback-panel__user-eq">
+                          Your proof:{' '}
+                          <code>
+                            {formatCombinationEquation(
+                              activeRound.cards,
+                              outcome.submittedScalars,
+                              activeRound.goal,
+                            )}
+                          </code>
                         </p>
                       )}
-                    </form>
+
+                      <div className="worked-solution">
+                        <h3>{outcome.correct ? 'Working' : 'Worked Example'}</h3>
+                        <p className="worked-solution__headline">{outcome.worked.headline}</p>
+                        <ol className="worked-solution__steps">
+                          {outcome.worked.steps.map((stepText, idx) => (
+                            <li key={idx}>{stepText}</li>
+                          ))}
+                        </ol>
+                      </div>
+                    </div>
                   )}
-                </>
-              ) : (
-                <div className="actions__next">
-                  <button type="button" className="btn btn--primary btn--full" onClick={handleNext}>
-                    {mode === 'tutorial'
-                      ? tutorialIndex + 1 < TUTORIAL_ROUNDS.length
-                        ? 'Next Guided Round →'
-                        : 'Finish Tutorial →'
-                      : lives <= 0 || roundNumber >= TOTAL_ROUNDS
-                        ? 'See Final Score →'
-                        : 'Next Round →'}
-                  </button>
                 </div>
               )}
-            </section>
+            </div>
+
+            <aside className="arena__right panel panel--plane" aria-label="Coordinate visualization">
+              <h2 className="panel__eyebrow">2D Span Plot</h2>
+              <VectorPlane
+                goal={activeRound.goal}
+                cards={activeRound.cards}
+                previewScalars={parsedPreviewScalars}
+                showSpanOverlay={showSpanOverlay}
+                showGridLabels={mode === 'tutorial' || DIFFICULTY_LEVELS[difficulty].showGridLabels}
+                animKey={roundSerial}
+              />
+            </aside>
           </div>
         )}
       </main>
