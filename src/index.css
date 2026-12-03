@@ -1,0 +1,79 @@
+:root {
+  --bg: #070b17;
+  --bg-radial: radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14), transparent 45%),
+    radial-gradient(circle at 84% 16%, rgba(251, 191, 36, 0.1), transparent 40%);
+  --surface: #0f172a;
+  --surface-elevated: #141f38;
+  --surface-muted: #0b1222;
+  --border: #223254;
+  --text: #e6eefc;
+  --text-muted: #93a4c4;
+  --primary: #38bdf8;
+  --primary-hover: #0ea5e9;
+  --primary-ink: #041322;
+  --yes: #34d399;
+  --yes-bg: rgba(52, 211, 153, 0.12);
+  --no: #f87171;
+  --no-bg: rgba(248, 113, 113, 0.13);
+  --hint: #fbbf24;
+  --hint-bg: rgba(251, 191, 36, 0.12);
+  --vec-goal: #fbbf24;
+  --vec-a: #38bdf8;
+  --vec-b: #60a5fa;
+  --vec-c: #a78bfa;
+  --vec-sum: #34d399;
+  --grid-line: rgba(56, 189, 248, 0.07);
+  --plot-grid: rgba(148, 163, 184, 0.16);
+  --axis-line: #64748b;
+  --shadow: 0 14px 36px rgba(2, 6, 23, 0.55);
+  --neon-blue: 0 0 18px rgba(56, 189, 248, 0.32), inset 0 0 12px rgba(56, 189, 248, 0.08);
+  --neon-gold: 0 0 20px rgba(251, 191, 36, 0.36), inset 0 0 12px rgba(251, 191, 36, 0.1);
+  --sans: 'Inter', 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  color-scheme: dark;
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background-color: var(--bg);
+  background-image:
+    var(--bg-radial),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 30px 30px, 30px 30px;
+  overflow-x: clip;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+code {
+  font-family: var(--mono);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  padding: 0.15em 0.4em;
+  border-radius: 6px;
+  font-size: 0.9em;
+  color: #bae6fd;
+}
